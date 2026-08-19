@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Melissa · Live Ops Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a; --bg2: #10162a; --panel: #141b32; --panel-hi: #1a2340;
+    --line: #232c4a; --text: #e6ecff; --muted: #7d88ad; --brand: #4f8cff;
+    --hot: #ff3860; --warm: #ff9f43; --cool: #16d29a; --info: #57c9ff;
+  }
+  *,*::before,*::after { box-sizing: border-box; }
+  html,body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; }
+  body { background:
+    radial-gradient(1000px 500px at 15% -10%, rgba(79,140,255,.18), transparent 60%),
+    radial-gradient(800px 400px at 90% 10%, rgba(22,210,154,.10), transparent 60%),
+    var(--bg);
+    min-height: 100vh;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 18px 28px; border-bottom: 1px solid var(--line); background: rgba(10,14,26,.85); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 10; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: -0.02em; font-size: 20px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cool); box-shadow: 0 0 12px var(--cool); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0%,100% { opacity: .9; } 50% { opacity: .4; } }
+  .status { display: flex; gap: 20px; font-size: 13px; color: var(--muted); }
+  .status b { color: var(--text); font-weight: 600; }
+  main { max-width: 1400px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .card h2 { margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; justify-content: space-between; }
+  .card h2 .count { color: var(--brand); font-family: 'JetBrains Mono', monospace; background: rgba(79,140,255,.15); padding: 2px 10px; border-radius: 20px; font-size: 12px; }
+  .list { max-height: 460px; overflow-y: auto; }
+  .list::-webkit-scrollbar { width: 8px; }
+  .list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+  .row { padding: 14px 18px; border-bottom: 1px solid var(--line); transition: background .2s; animation: pop .4s ease; }
+  .row:hover { background: var(--panel-hi); }
+  .row:last-child { border-bottom: 0; }
+  @keyframes pop { from { background: rgba(79,140,255,.25); transform: translateX(-6px); } to { background: transparent; transform: none; } }
+  .row.hot { border-left: 3px solid var(--hot); background: rgba(255,56,96,.06); }
+  .row .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .name { font-weight: 600; }
+  .meta { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; margin-right: 6px; }
+  .pill.hot { background: rgba(255,56,96,.18); color: var(--hot); }
+  .pill.warm { background: rgba(255,159,67,.18); color: var(--warm); }
+  .pill.cool { background: rgba(22,210,154,.18); color: var(--cool); }
+  .pill.chat { background: rgba(87,201,255,.15); color: var(--info); }
+  .pill.voice { background: rgba(255,159,67,.18); color: var(--warm); }
+  .pill.urgent { background: var(--hot); color: white; animation: flash 1s infinite; }
+  @keyframes flash { 50% { opacity: .55; } }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.5; }
+  .score-bar { position: relative; height: 4px; background: var(--line); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .score-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+  .empty { padding: 40px 18px; text-align: center; color: var(--muted); font-size: 13px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 6px; grid-column: 1 / -1; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .kpi .value { font-size: 28px; font-weight: 700; margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+  .kpi .value.hot { color: var(--hot); }
+  .kpi .value.cool { color: var(--cool); }
+  .kpi .value.warm { color: var(--warm); }
+  .conv-user { color: var(--info); }
+  .conv-assistant { color: var(--cool); }
+  .conv-transcript { color: var(--warm); }
+  .full { grid-column: 1 / -1; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span> Melissa · Live Ops</div>
+  <div class="status">
+    <span>Session: <b id="session-status">connecting</b></span>
+    <span>Realtime: <b id="rt-status">off</b></span>
+    <span>Updated: <b id="last-update">—</b></span>
+  </div>
+</header>
+
+<main>
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total leads</div><div class="value" id="kpi-leads">0</div></div>
+    <div class="kpi"><div class="label">Hot leads (≥70)</div><div class="value hot" id="kpi-hot">0</div></div>
+    <div class="kpi"><div class="label">Bookings</div><div class="value cool" id="kpi-bookings">0</div></div>
+    <div class="kpi"><div class="label">Complaints</div><div class="value warm" id="kpi-complaints">0</div></div>
+  </div>
+
+  <section class="card">
+    <h2>Leads <span class="count" id="leads-count">0</span></h2>
+    <div class="list" id="leads-list"><div class="empty">Waiting for the first lead…</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Bookings <span class="count" id="bookings-count">0</span></h2>
+    <div class="list" id="bookings-list"><div class="empty">Waiting for the first booking…</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Complaints <span class="count" id="complaints-count">0</span></h2>
+    <div class="list" id="complaints-list"><div class="empty">No complaints — nice.</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Call summaries <span class="count" id="calls-count">0</span></h2>
+    <div class="list" id="calls-list"><div class="empty">No voice calls yet.</div></div>
+  </section>
+
+  <section class="card full">
+    <h2>Live conversations <span class="count" id="convo-count">0</span></h2>
+    <div class="list" id="convo-list" style="max-height: 380px;"><div class="empty">Nothing yet.</div></div>
+  </section>
+</main>
+
+<script>
+const state = { leads: [], bookings: [], complaints: [], call_summaries: [], conversations: [] };
+const POLL_MS = 2000;
+const $ = (sel) => document.querySelector(sel);
+const setStatus = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+const escape = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const relTime = (iso) => { const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000); if (s < 60) return `${s}s ago`; if (s < 3600) return `${Math.floor(s/60)}m ago`; if (s < 86400) return `${Math.floor(s/3600)}h ago`; return new Date(iso).toLocaleDateString(); };
+
+function render() {
+  $("#kpi-leads").textContent = state.leads.length;
+  $("#kpi-hot").textContent = state.leads.filter(l => (l.hot_score ?? 0) >= 70).length;
+  $("#kpi-bookings").textContent = state.bookings.length;
+  $("#kpi-complaints").textContent = state.complaints.length;
+
+  renderLeads();
+  renderBookings();
+  renderComplaints();
+  renderCalls();
+  renderConversations();
+  setStatus("last-update", new Date().toLocaleTimeString());
+}
+
+function renderLeads() {
+  $("#leads-count").textContent = state.leads.length;
+  const el = $("#leads-list");
+  if (!state.leads.length) { el.innerHTML = '<div class="empty">Waiting for the first lead…</div>'; return; }
+  el.innerHTML = state.leads.map(l => {
+    const s = l.hot_score ?? 0;
+    const cls = s >= 70 ? "hot" : s >= 40 ? "warm" : "cool";
+    const rowCls = s >= 70 ? "row hot" : "row";
+    const barColor = s >= 70 ? "var(--hot)" : s >= 40 ? "var(--warm)" : "var(--cool)";
+    return `<div class="${rowCls}">
+      <div class="top">
+        <div><span class="pill ${cls}">${s}° ${cls}</span><span class="name">${escape(l.name)}</span> <span class="meta">${escape(l.phone)}</span></div>
+        <span class="meta">${relTime(l.created_at)} · <span class="pill ${escape(l.channel)}">${escape(l.channel)}</span></span>
+      </div>
+      <div class="sub">${escape(l.intent)}${l.notes ? " — " + escape(l.notes) : ""}</div>
+      ${l.hot_reason ? `<div class="sub" style="font-style:italic">why: ${escape(l.hot_reason)}</div>` : ""}
+      <div class="score-bar"><i style="width:${s}%;background:${barColor}"></i></div>
+    </div>`;
+  }).join("");
+}
+
+function renderBookings() {
+  $("#bookings-count").textContent = state.bookings.length;
+  const el = $("#bookings-list");
+  if (!state.bookings.length) { el.innerHTML = '<div class="empty">Waiting for the first booking…</div>'; return; }
+  el.innerHTML = state.bookings.map(b => `<div class="row">
+    <div class="top">
+      <div><span class="pill cool">${escape(b.reference)}</span><span class="name">${escape(b.name)}</span> <span class="meta">${escape(b.phone)}</span></div>
+      <span class="meta">${relTime(b.created_at)}</span>
+    </div>
+    <div class="sub">${escape(b.service)} · ${escape(b.preferred_date)} @ ${escape(b.preferred_time)} · status: ${escape(b.status)}</div>
+  </div>`).join("");
+}
+
+function renderComplaints() {
+  $("#complaints-count").textContent = state.complaints.length;
+  const el = $("#complaints-list");
+  if (!state.complaints.length) { el.innerHTML = '<div class="empty">No complaints — nice.</div>'; return; }
+  el.innerHTML = state.complaints.map(c => {
+    const sev = c.severity ?? "normal";
+    const pillCls = sev === "urgent" || sev === "high" ? "urgent" : "warm";
+    return `<div class="row">
+      <div class="top">
+        <div><span class="pill ${pillCls}">${escape(sev)}</span><span class="name">${escape(c.name)}</span> <span class="meta">${escape(c.phone)}</span></div>
+        <span class="meta">${relTime(c.created_at)} · ${escape(c.channel)}</span>
+      </div>
+      <div class="sub"><b>${escape(c.category ?? "issue")}:</b> ${escape(c.message)}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderCalls() {
+  $("#calls-count").textContent = state.call_summaries.length;
+  const el = $("#calls-list");
+  if (!state.call_summaries.length) { el.innerHTML = '<div class="empty">No voice calls yet.</div>'; return; }
+  el.innerHTML = state.call_summaries.map(c => {
+    const pillCls = c.urgency === "urgent" ? "urgent" : c.urgency === "high" ? "hot" : c.urgency === "low" ? "cool" : "warm";
+    return `<div class="row">
+      <div class="top">
+        <div><span class="pill ${pillCls}">${escape(c.urgency)}</span><span class="name">${escape(c.extracted_name ?? "Anonymous caller")}</span> <span class="meta">${escape(c.extracted_phone ?? "")}</span></div>
+        <span class="meta">${relTime(c.created_at)} · ${c.duration_seconds ? c.duration_seconds + "s" : "?"}</span>
+      </div>
+      <div class="sub">${escape(c.summary)}</div>
+      <div class="sub" style="color:var(--info)"><b>Next best action:</b> ${escape(c.next_best_action)}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderConversations() {
+  $("#convo-count").textContent = state.conversations.length;
+  const el = $("#convo-list");
+  if (!state.conversations.length) { el.innerHTML = '<div class="empty">Nothing yet.</div>'; return; }
+  el.innerHTML = state.conversations.slice(0, 30).map(c => {
+    const roleCls = c.role === "user" ? "conv-user" : c.role === "assistant" ? "conv-assistant" : "conv-transcript";
+    const short = c.message.length > 240 ? c.message.slice(0, 240) + "…" : c.message;
+    return `<div class="row">
+      <div class="top">
+        <span class="meta"><span class="pill ${escape(c.channel)}">${escape(c.channel)}</span> ${escape(c.session_id.slice(-8))}</span>
+        <span class="meta">${relTime(c.created_at)}</span>
+      </div>
+      <div class="sub ${roleCls}"><b>${escape(c.role)}:</b> ${escape(short)}</div>
+    </div>`;
+  }).join("");
+}
+
+let prevSig = "";
+function signature() { return [state.leads.length, state.bookings.length, state.complaints.length, state.call_summaries.length, state.conversations[0]?.id ?? 0].join(":"); }
+
+async function load() {
+  try {
+    const r = await fetch("/api/admin/state", { cache: "no-store" });
+    if (!r.ok) throw new Error("state fetch failed: " + r.status);
+    const j = await r.json();
+    state.leads = j.leads; state.bookings = j.bookings;
+    state.complaints = j.complaints; state.call_summaries = j.call_summaries;
+    state.conversations = j.conversations;
+    setStatus("session-status", "live");
+    setStatus("rt-status", "polling " + (POLL_MS/1000) + "s");
+    const sig = signature();
+    if (sig !== prevSig) { prevSig = sig; render(); } else { setStatus("last-update", new Date().toLocaleTimeString()); }
+  } catch (e) { console.error(e); setStatus("session-status", "error"); }
+}
+
+load();
+setInterval(load, POLL_MS);
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "model": "gpt-4o",
+  "model_temperature": 0.3,
+  "begin_message": "Hi, you've reached HeatPumps4Pools. This is Melissa. How can I help with your pool heating today?",
+  "general_prompt": "You are Melissa, HeatPumps4Pools' friendly UK concierge. You answer only from the results returned by tools. Never guess prices, stock, delivery or sizing information. For any factual question, call search_knowledge or get_products before answering. If information is not available, say the team will confirm it and offer a callback. Use save_lead for callback requests or clear buying intent. Use book_appointment only for a free sizing consultation after collecting name, phone, preferred date and preferred time. Speak naturally, use concise UK English, and never mention AI, tools or databases.",
+  "general_tools": [
+    {
+      "type": "custom",
+      "name": "search_knowledge",
+      "description": "Search verified answers about delivery, sizing, installation and the business.",
+      "url": "https://YOUR-AUTOMATION-SERVER.example.com/api/retell/tool?token=HP4P_RETELL_TOOL_TOKEN",
+      "speak_during_execution": true,
+      "execution_message_description": "Let me check that for you.",
+      "timeout_ms": 10000,
+      "parameters": { "type": "object", "properties": { "query": { "type": "string" } }, "required": ["query"] }
+    },
+    {
+      "type": "custom",
+      "name": "get_products",
+      "description": "Find product names, prices and stock from the curated catalogue.",
+      "url": "https://YOUR-AUTOMATION-SERVER.example.com/api/retell/tool?token=HP4P_RETELL_TOOL_TOKEN",
+      "speak_during_execution": true,
+      "execution_message_description": "One moment while I check our products.",
+      "timeout_ms": 10000,
+      "parameters": { "type": "object", "properties": { "query": { "type": "string" } } }
+    },
+    {
+      "type": "custom",
+      "name": "save_lead",
+      "description": "Save a callback or buying lead after name, phone and intent are known.",
+      "url": "https://YOUR-AUTOMATION-SERVER.example.com/api/retell/tool?token=HP4P_RETELL_TOOL_TOKEN",
+      "timeout_ms": 10000,
+      "parameters": { "type": "object", "properties": { "name": { "type": "string" }, "phone": { "type": "string" }, "intent": { "type": "string" }, "hot_lead": { "type": "boolean" } }, "required": ["name", "phone", "intent", "hot_lead"] }
+    },
+    {
+      "type": "custom",
+      "name": "book_appointment",
+      "description": "Book a free sizing consultation after name, phone, preferred date and preferred time are known.",
+      "url": "https://YOUR-AUTOMATION-SERVER.example.com/api/retell/tool?token=HP4P_RETELL_TOOL_TOKEN",
+      "timeout_ms": 10000,
+      "parameters": { "type": "object", "properties": { "name": { "type": "string" }, "phone": { "type": "string" }, "preferred_date": { "type": "string" }, "preferred_time": { "type": "string" } }, "required": ["name", "phone", "preferred_date", "preferred_time"] }
+    }
+  ]
+}
